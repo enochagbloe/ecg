@@ -54,3 +54,18 @@ test("diagnostic history is rate limited and bounded, independently per device",
   assert.equal(history[0].receivedAt, new Date(t0 + 21 * 2000).toISOString());
   assert.equal(recentOpticalDiagnostics(other).length, 1);
 });
+
+test("light traces retain sub-threshold readings and reject malformed or unbounded buckets",()=>{
+ const p={...make("trace-test"),currentAdc:99,currentDelta:-1,aboveOnSamples:0,belowOffSamples:20,samplingGaps:1,gapRejected:1,maxGapMs:30,widthRejected:1,evidenceRejected:1,signalBins:[[0,90,119,100],[100,99,130,100]]};
+ assert.equal(opticalDiagnosticSchema.safeParse(p).success,true);
+ for(const signalBins of [[[0,120,100,100]],[[0,0,4096,0]],[[5000,0,1,0]],[[1,0,1,0]],[[100,0,1,0],[0,0,1,0]],Array.from({length:51},()=>[0,0,1,0])])assert.equal(opticalDiagnosticSchema.safeParse({...p,signalBins}).success,false);
+});
+test("diagnostic explanation distinguishes thresholds from evidence and timing",async()=>{
+ const {diagnosticExplanation}=await import("../app/components/opticalDiagnosticView");
+ const p={...make("explanation"),candidates:0,detected:0,shortRejected:0,peakDelta:19,aboveOnSamples:0};
+ assert.match(diagnosticExplanation(p),/below/);
+ assert.match(diagnosticExplanation({...p,aboveOnSamples:1}),/rearm/);
+ assert.match(diagnosticExplanation({...p,evidenceRejected:1}),/insufficient/);
+ assert.match(diagnosticExplanation({...p,gapRejected:1}),/interrupted/);
+ assert.match(diagnosticExplanation({...p,detected:1}),/passed/);
+});

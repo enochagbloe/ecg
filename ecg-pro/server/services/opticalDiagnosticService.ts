@@ -23,6 +23,22 @@ export const opticalDiagnosticSchema = z.object({
   longRejected: z.number().int().nonnegative().max(10000000),
   saturatedSamples: z.number().int().nonnegative().max(10000000),
   queueDrops: z.number().int().nonnegative().max(10000000),
+  // Optional visibility fields preserve compatibility with already-flashed devices.
+  currentAdc: z.number().int().min(0).max(4095).optional(),
+  currentDelta: z.number().int().min(-4095).max(4095).optional(),
+  aboveOnSamples: z.number().int().min(0).max(10000000).optional(),
+  belowOffSamples: z.number().int().min(0).max(10000000).optional(),
+  samplingGaps: z.number().int().min(0).max(10000000).optional(),
+  gapRejected: z.number().int().min(0).max(10000000).optional(),
+  maxGapMs: z.number().int().min(0).max(4294967295).optional(),
+  widthRejected: z.number().int().min(0).max(10000000).optional(),
+  evidenceRejected: z.number().int().min(0).max(10000000).optional(),
+  signalBins: z.array(z.tuple([
+    z.number().int().min(0).max(4900),
+    z.number().int().min(0).max(4095),
+    z.number().int().min(0).max(4095),
+    z.number().int().min(0).max(4095),
+  ])).max(50).refine(bins => bins.every((b,i) => b[0]%100===0 && b[1]<=b[2] && (i===0 || b[0]>bins[i-1][0])), "Invalid optical time buckets").optional(),
   armed: z.boolean(),
 }).strict();
 

@@ -5,36 +5,16 @@ import { dashboardFetch } from "./dashboardFetch";
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
 
-interface OpticalLog {
-  deviceId: string;
-  receivedAt: string;
-  diagnosticOnly: boolean;
-  minimum: number;
-  maximum: number;
-  baseline: number;
-  peakDelta: number;
-  onDelta: number;
-  offDelta: number;
-  samples: number;
-  candidates: number;
-  detected: number;
-  shortRejected: number;
-  widthSamples?: number;
-  minWidthUs?: number;
-  maxWidthUs?: number;
-  averageWidthUs?: number;
-  lastWidthUs?: number;
-  maxShortWidthUs?: number;
-  longRejected: number;
-  saturatedSamples: number;
-  queueDrops: number;
-  armed: boolean;
-}
+import type { OpticalDiagnostic as OpticalLog } from "../../server/services/opticalDiagnosticService";
+import OpticalSignalTrace from "./OpticalSignalTrace";
+import { diagnosticExplanation } from "./opticalDiagnosticView";
 
 export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
   const [logs, setLogs] = useState<OpticalLog[]>([]);
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(false);
+  const [clock, setClock] = useState(Date.now());
+  useEffect(() => { const timer=setInterval(()=>setClock(Date.now()),1000); return ()=>clearInterval(timer); },[]);
 
   useEffect(() => {
     let mounted = true;
@@ -76,6 +56,7 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
   }, [deviceId]);
 
   const latest = logs.at(-1);
+  const stale = latest && clock-Date.parse(latest.receivedAt)>15000;
   const window = useMemo(() => logs.slice(-12).reverse(), [logs]);
   return (
     <section className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-900 sm:p-6">
@@ -97,14 +78,29 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
             <span className="rounded bg-white px-2 py-1">{latest.diagnosticOnly ? "DIAGNOSTIC ONLY — no pulse uploads" : "LIVE COUNTING"}</span>
             <span className="rounded bg-white px-2 py-1">Received {new Date(latest.receivedAt).toLocaleTimeString()}</span>
           </div>
+          {stale && <p role="status" className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm">No fresh sensor report for {Math.floor((clock-Date.parse(latest.receivedAt))/1000)} seconds. These are saved readings, not current light levels.</p>}
+          <p className="mb-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm" role="status">{diagnosticExplanation(latest)}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ["Peak ADC", latest.maximum],
+              ["Last ADC sample", latest.currentAdc ?? "Firmware update needed"],
+              ["ADC range / 5s", `${latest.minimum} - ${latest.maximum}`],
+              ["Signal above baseline", latest.currentDelta ?? "Not reported"],
+              ["Peak above baseline", latest.peakDelta],
               ["Ambient baseline", latest.baseline],
-              ["Detection threshold", latest.baseline + latest.onDelta],
+              ["ON threshold", `${latest.baseline + latest.onDelta} (+${latest.onDelta})`],
+              ["OFF threshold", `${latest.baseline + latest.offDelta} (+${latest.offDelta})`],
+              ["Detector ready", latest.armed ? "Armed" : "Measuring / rearming"],
               ["Accepted / 5s", latest.detected],
               ["Candidates / 5s", latest.candidates],
-              ["Too short / 5s", latest.shortRejected],
+              ["Short or weak / 5s", latest.shortRejected],
+              ["Too long / 5s", latest.longRejected],
+              ["Too short in width", latest.widthRejected ?? "Not reported"],
+              ["Insufficient light evidence", latest.evidenceRejected ?? "Not reported"],
+              ["Cancelled by sampling gap", latest.gapRejected ?? "Not reported"],
+              ["Longest sample gap (ms)", latest.maxGapMs ?? "Not reported"],
+              ["Samples at / above ON", latest.aboveOnSamples ?? "Not reported"],
+              ["Samples at / below OFF", latest.belowOffSamples ?? "Not reported"],
+              ["Capture queue drops", latest.queueDrops],
               ["ADC samples / 5s", latest.samples],
               ["Saturated samples", latest.saturatedSamples],
             ].map(([name, value]) => (
@@ -114,6 +110,8 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
               </div>
             ))}
           </div>
+          <p className="mt-3 text-xs text-slate-600">ADC counts describe the electrical light signal, not lux. Crossing ON starts a candidate only when armed; width, sustained-light evidence and stable darkness also determine acceptance. Rejection condition counters can overlap.</p>
+          <OpticalSignalTrace report={latest} />
           <h3 className="mt-6 mb-2 text-sm font-semibold">Measured pulse durations (microseconds)</h3>
           {latest.widthSamples === undefined ? (
             <p className="mb-3 text-sm text-slate-500">Upload the pulse-width diagnostic firmware to see durations.</p>
@@ -136,7 +134,7 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
           <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
             <table className="min-w-full text-left text-xs">
               <thead className="bg-slate-100">
-                <tr>{["Received", "ADC range", "Baseline", "Candidates", "Detected", "Short", "Width µs", "Long"].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
+                <tr>{["Received", "ADC range", "Baseline", "ON / OFF", "Peak delta", "Candidates", "Detected", "Short", "Width µs", "Long"].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {window.map((row) => (
@@ -144,6 +142,8 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
                     <td className="px-3 py-2 whitespace-nowrap">{new Date(row.receivedAt).toLocaleTimeString()}</td>
                     <td className="px-3 py-2">{row.minimum}–{row.maximum}</td>
                     <td className="px-3 py-2">{row.baseline}</td>
+                    <td className="px-3 py-2">{row.baseline+row.onDelta} / {row.baseline+row.offDelta}</td>
+                    <td className="px-3 py-2">{row.peakDelta}</td>
                     <td className="px-3 py-2">{row.candidates}</td>
                     <td className="px-3 py-2 font-semibold">{row.detected}</td>
                     <td className="px-3 py-2">{row.shortRejected}</td>

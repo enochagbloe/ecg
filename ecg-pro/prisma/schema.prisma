@@ -24,6 +24,7 @@ model Device {
   ownership       DeviceOwnership?
   settings        DeviceSettings?
   meterPeriods    MeterPeriod[]
+  measurementSessions MeasurementSession[]
 }
 
 model CustomerUser {
@@ -120,4 +121,15 @@ model DeviceBoot {
  bootHead BigInt
  firstSeenAt DateTime @default(now()) @db.Timestamptz(3)
  @@id([deviceId,bootId])
+}
+
+model MeasurementSession {
+ id String @id
+ deviceId String
+ device Device @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+ label String
+ startedAt DateTime @default(now()) @db.Timestamptz(3)
+ startSequence BigInt
+ lifetimePulsesAtStart BigInt
+ @@index([deviceId, startedAt])
 }

@@ -4,6 +4,16 @@ import type { PulseStore, PulseTransaction } from "./pulseService";
 export function createPrismaPulseStore(client: PrismaClient): PulseStore {
   return {
     transaction: (work) => client.$transaction(async (tx) => {
+      // Device is locked for the whole transaction, so its period history is
+      // immutable here. Load once, not three round trips per pulse in a batch.
+      const histories = new Map<string, Promise<Array<{ startSequence: bigint; meterConstant: number }>>>();
+      const periodFor = async (deviceId: string, sequence: bigint) => {
+        if (!histories.has(deviceId)) histories.set(deviceId, tx.meterPeriod.findMany({
+          where: { deviceId }, orderBy: [{ startSequence: "desc" }, { revision: "desc" }],
+          select: { startSequence: true, meterConstant: true },
+        }));
+        return (await histories.get(deviceId)!).find(p => p.startSequence <= sequence);
+      };
       const store: PulseTransaction = {
         async lockDevice(hardwareId) {
           // Parameterized SQL. Lock Device, not MeterState: the latter may not exist yet.
@@ -12,11 +22,11 @@ export function createPrismaPulseStore(client: PrismaClient): PulseStore {
         },
         async samePeriod(deviceId, previous, sequence) {
           if(previous===null)return false;
-          const p=await tx.meterPeriod.findFirst({where:{deviceId,startSequence:{lte:sequence}},orderBy:[{startSequence:"desc"},{revision:"desc"}]});
+          const p = await periodFor(deviceId, sequence);
           return previous >= (p?.startSequence ?? 0n);
         },
         async constantForSequence(deviceId, sequence, fallback) {
-          const period = await tx.meterPeriod.findFirst({ where: { deviceId, startSequence: { lte: sequence } }, orderBy: [{ startSequence: "desc" }, { revision: "desc" }] });
+          const period = await periodFor(deviceId, sequence);
           return period?.meterConstant ?? fallback;
         },
         getState: (deviceId) => tx.meterState.findUnique({ where: { deviceId } }),

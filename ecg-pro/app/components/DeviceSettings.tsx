@@ -1,4 +1,5 @@
 "use client";
+import MeasurementRun from "./MeasurementRun";
 import { dashboardFetch } from "./dashboardFetch";
 
 import { useEffect, useState } from "react";
@@ -193,6 +194,7 @@ export default function DeviceSettings({ deviceId }: { deviceId: string }) {
               </p>
             </section>
           </div>
+          <MeasurementRun deviceId={deviceId} allowReset />
           <section className="settings-card">
             <h2>Change meter configuration</h2>
             <p>

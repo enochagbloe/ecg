@@ -4,6 +4,7 @@ import next from "next";
 import { initializeSocket, getIO } from "./socketServer";
 import logger from "../libs/logger";
 import { prisma } from "../libs/prisma";
+import { createMeasurementSessionsHandler } from "./routes/measurementSessions";
 import { meterSettings, deviceBoot } from "./routes/meterSettings";
 import { devicePulse } from "./routes/devicePulse";
 import { deviceState } from "./routes/deviceState";
@@ -48,6 +49,7 @@ async function main() {
   logger.info("Database connected");
   logger.info("Customer authentication ready");
 
+  const measurementSessions = createMeasurementSessionsHandler(prisma);
   const deviceReset = createDeviceResetHandler(
     createPrismaDeviceResetStore(prisma),
     (event) => {
@@ -151,6 +153,8 @@ async function main() {
       }
 
       if (pathname === "/api/v1/device/boot") { await deviceBoot(req,res); return; }
+      const sessionsMatch = /^\/api\/v1\/(customer\/)?devices\/([A-Za-z0-9_-]+)\/measurement-sessions$/.exec(pathname);
+      if (sessionsMatch) { await measurementSessions(req,res,sessionsMatch[2],!!sessionsMatch[1]); return; }
       const settingsMatch = /^\/api\/v1\/(customer\/)?devices\/([A-Za-z0-9_-]+)\/settings$/.exec(pathname);
       if (settingsMatch) { await meterSettings(req,res,settingsMatch[2],!!settingsMatch[1]); return; }
       if (pathname === "/api/v1/device/pulse") {

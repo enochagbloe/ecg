@@ -7,7 +7,7 @@ import { io } from "socket.io-client";
 import Link from "next/link";
 
 import { createMeterUpdates, type PulseData } from "./meterUpdates";
-import MeasurementRun from "./MeasurementRun";
+import { useDisplayedReadings } from "./useDisplayedReadings";
 import DeviceSettings from "./DeviceSettings";
 import OpticalDiagnostics from "./OpticalDiagnostics";
 import ConsumptionAnalytics from "./ConsumptionAnalytics";
@@ -17,6 +17,8 @@ export default function ECGMonitor() {
     "overview",
   );
   const [pulseData, setPulseData] = useState<PulseData | null>(null);
+  const deviceId = process.env.NEXT_PUBLIC_DEVICE_ID || "ECG-001";
+  const readings = useDisplayedReadings(deviceId, pulseData);
   const [isConnected, setIsConnected] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -94,7 +96,6 @@ export default function ECGMonitor() {
     };
   }, []);
 
-  const deviceId = process.env.NEXT_PUBLIC_DEVICE_ID || "ECG-001";
   return (
     <div className="monitor-app">
       <header className="monitor-header">
@@ -181,7 +182,6 @@ export default function ECGMonitor() {
           aria-labelledby="overview-tab"
           hidden={tab !== "overview"}
         >
-          {tab === "overview" && <MeasurementRun deviceId={deviceId} />}
           <ConsumptionAnalytics deviceId={deviceId} />
         </div>
         <div
@@ -198,32 +198,31 @@ export default function ECGMonitor() {
             </div>
             <span className="device-tag">{deviceId}</span>
           </div>
-          {tab === "diagnostics" && <MeasurementRun deviceId={deviceId} />}
           <div className="device-health-strip">
             <div>
-              <span>Lifetime stored pulses</span>
-              <strong>{pulseData?.pulseCount.toLocaleString() ?? "â€”"}</strong>
+              <span>Pulses</span>
+              <strong>{readings.data?.pulseCount.toLocaleString() ?? "â€”"}</strong>
             </div>
             <div>
-              <span>Lifetime energy</span>
+              <span>Energy</span>
               <strong>
-                {pulseData ? pulseData.energyKWh.toFixed(3) + " kWh" : "â€”"}
+                {readings.data ? readings.data.energyKWh.toFixed(3) + " kWh" : "â€”"}
               </strong>
             </div>
             <div>
               <span>Last measured pulse</span>
               <strong>
-                {pulseData?.timestamp
-                  ? new Date(pulseData.timestamp).toLocaleString(undefined, {
+                {readings.data?.timestamp
+                  ? new Date(readings.data.timestamp).toLocaleString(undefined, {
                       timeZone: "Africa/Accra",
                     })
                   : "No measurement"}
               </strong>
             </div>
           </div>
-          {loadError && (
+          {(loadError || readings.error) && (
             <p role="alert" className="analytics-error">
-              {loadError}
+              {loadError || readings.error}
             </p>
           )}
           <OpticalDiagnostics deviceId={deviceId} />
@@ -234,7 +233,7 @@ export default function ECGMonitor() {
           aria-labelledby="settings-tab"
           hidden={tab !== "settings"}
         >
-          {tab === "settings" && <DeviceSettings deviceId={deviceId} />}
+          {tab === "settings" && <DeviceSettings deviceId={deviceId} pulseCount={readings.data?.pulseCount ?? null} />}
         </div>
       </main>
       <footer className="monitor-footer">

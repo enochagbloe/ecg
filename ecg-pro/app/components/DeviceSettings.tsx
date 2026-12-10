@@ -1,5 +1,5 @@
 "use client";
-import MeasurementRun from "./MeasurementRun";
+import ResetReadingsButton from "./ResetReadingsButton";
 import { dashboardFetch } from "./dashboardFetch";
 
 import { useEffect, useState } from "react";
@@ -33,7 +33,7 @@ const date = (v: string | null) =>
   v
     ? new Date(v).toLocaleString(undefined, { timeZone: "Africa/Accra" })
     : "Not reported";
-export default function DeviceSettings({ deviceId }: { deviceId: string }) {
+export default function DeviceSettings({ deviceId, pulseCount }: { deviceId: string; pulseCount: number | null }) {
   const [data, setData] = useState<Settings | null>(null),
     [name, setName] = useState(""),
     [constant, setConstant] = useState(""),
@@ -175,8 +175,8 @@ export default function DeviceSettings({ deviceId }: { deviceId: string }) {
                   <dd>{date(data.lastSeenAt)}</dd>
                 </div>
                 <div>
-                  <dt>Stored pulses</dt>
-                  <dd>{data.totalPulses.toLocaleString()}</dd>
+                  <dt>Pulses</dt>
+                  <dd>{pulseCount?.toLocaleString() ?? "-"}</dd>
                 </div>
                 <div>
                   <dt>Active meter constant</dt>
@@ -192,9 +192,9 @@ export default function DeviceSettings({ deviceId }: { deviceId: string }) {
                 flashes. Online status confirms recent contact, not counting
                 accuracy.
               </p>
+              <ResetReadingsButton deviceId={deviceId} />
             </section>
           </div>
-          <MeasurementRun deviceId={deviceId} allowReset />
           <section className="settings-card">
             <h2>Change meter configuration</h2>
             <p>

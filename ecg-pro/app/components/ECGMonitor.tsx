@@ -7,6 +7,7 @@ import { io } from "socket.io-client";
 import Link from "next/link";
 
 import { createMeterUpdates, type PulseData } from "./meterUpdates";
+import MeasurementRun from "./MeasurementRun";
 import DeviceSettings from "./DeviceSettings";
 import OpticalDiagnostics from "./OpticalDiagnostics";
 import ConsumptionAnalytics from "./ConsumptionAnalytics";
@@ -180,6 +181,7 @@ export default function ECGMonitor() {
           aria-labelledby="overview-tab"
           hidden={tab !== "overview"}
         >
+          {tab === "overview" && <MeasurementRun deviceId={deviceId} />}
           <ConsumptionAnalytics deviceId={deviceId} />
         </div>
         <div
@@ -196,15 +198,16 @@ export default function ECGMonitor() {
             </div>
             <span className="device-tag">{deviceId}</span>
           </div>
+          {tab === "diagnostics" && <MeasurementRun deviceId={deviceId} />}
           <div className="device-health-strip">
             <div>
-              <span>Stored pulses</span>
-              <strong>{pulseData?.pulseCount.toLocaleString() ?? "—"}</strong>
+              <span>Lifetime stored pulses</span>
+              <strong>{pulseData?.pulseCount.toLocaleString() ?? "â€”"}</strong>
             </div>
             <div>
               <span>Lifetime energy</span>
               <strong>
-                {pulseData ? pulseData.energyKWh.toFixed(3) + " kWh" : "—"}
+                {pulseData ? pulseData.energyKWh.toFixed(3) + " kWh" : "â€”"}
               </strong>
             </div>
             <div>
@@ -235,7 +238,7 @@ export default function ECGMonitor() {
         </div>
       </main>
       <footer className="monitor-footer">
-        <span>GridLoRa · Electricity monitoring</span>
+        <span>GridLoRa Â· Electricity monitoring</span>
         <span>Measured with optical meter pulses</span>
       </footer>
     </div>

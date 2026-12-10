@@ -64,7 +64,7 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
         <div>
           <h2 className="text-lg font-semibold">Optical sensor diagnostics</h2>
           <p className="text-xs text-slate-600">
-            TEPT4400 • {deviceId} • last 60 reports (server memory only)
+            TEPT4400 â€¢ {deviceId} â€¢ last 60 reports (server memory only)
           </p>
         </div>
         <span className="rounded-full bg-slate-200 px-3 py-1 text-xs">
@@ -75,7 +75,7 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
       {latest ? (
         <>
           <div className="mb-3 flex flex-wrap gap-2 text-xs">
-            <span className="rounded bg-white px-2 py-1">{latest.diagnosticOnly ? "DIAGNOSTIC ONLY — no pulse uploads" : "LIVE COUNTING"}</span>
+            <span className="rounded bg-white px-2 py-1">{latest.diagnosticOnly ? "DIAGNOSTIC ONLY â€” no pulse uploads" : "LIVE COUNTING"}</span>
             <span className="rounded bg-white px-2 py-1">Received {new Date(latest.receivedAt).toLocaleTimeString()}</span>
           </div>
           {stale && <p role="status" className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm">No fresh sensor report for {Math.floor((clock-Date.parse(latest.receivedAt))/1000)} seconds. These are saved readings, not current light levels.</p>}
@@ -118,13 +118,13 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
           ) : (
             <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                ["Last waveform", latest.widthSamples ? latest.lastWidthUs : "—"],
-                ["Average waveform", latest.widthSamples ? latest.averageWidthUs : "—"],
-                ["Shortest / longest", latest.widthSamples ? `${latest.minWidthUs}–${latest.maxWidthUs}` : "—"],
-                ["Longest rejected short", latest.shortRejected ? latest.maxShortWidthUs : "—"],
+                ["Last waveform", latest.widthSamples ? latest.lastWidthUs : "â€”"],
+                ["Average waveform", latest.widthSamples ? latest.averageWidthUs : "â€”"],
+                ["Shortest / longest", latest.widthSamples ? `${latest.minWidthUs}â€“${latest.maxWidthUs}` : "â€”"],
+                ["Longest rejected short", latest.shortRejected ? latest.maxShortWidthUs : "â€”"],
               ].map(([name, value]) => (
                 <div key={name} className="rounded-lg border border-slate-200 bg-white p-3">
-                  <p className="text-xs text-slate-500">{name} (µs)</p>
+                  <p className="text-xs text-slate-500">{name} (Âµs)</p>
                   <p className="mt-1 text-xl font-semibold">{value}</p>
                 </div>
               ))}
@@ -134,20 +134,20 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
           <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
             <table className="min-w-full text-left text-xs">
               <thead className="bg-slate-100">
-                <tr>{["Received", "ADC range", "Baseline", "ON / OFF", "Peak delta", "Candidates", "Detected", "Short", "Width µs", "Long"].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
+                <tr>{["Received", "ADC range", "Baseline", "ON / OFF", "Peak delta", "Candidates", "Detected", "Short", "Width Âµs", "Long"].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {window.map((row) => (
                   <tr key={row.receivedAt} className="border-t border-slate-100">
                     <td className="px-3 py-2 whitespace-nowrap">{new Date(row.receivedAt).toLocaleTimeString()}</td>
-                    <td className="px-3 py-2">{row.minimum}–{row.maximum}</td>
+                    <td className="px-3 py-2">{row.minimum}â€“{row.maximum}</td>
                     <td className="px-3 py-2">{row.baseline}</td>
                     <td className="px-3 py-2">{row.baseline+row.onDelta} / {row.baseline+row.offDelta}</td>
                     <td className="px-3 py-2">{row.peakDelta}</td>
                     <td className="px-3 py-2">{row.candidates}</td>
                     <td className="px-3 py-2 font-semibold">{row.detected}</td>
                     <td className="px-3 py-2">{row.shortRejected}</td>
-                    <td className="px-3 py-2">{row.widthSamples === undefined ? "—" : row.widthSamples ? `${row.minWidthUs}–${row.maxWidthUs}` : "none"}</td>
+                    <td className="px-3 py-2">{row.widthSamples === undefined ? "â€”" : row.widthSamples ? `${row.minWidthUs}â€“${row.maxWidthUs}` : "none"}</td>
                     <td className="px-3 py-2">{row.longRejected}</td>
                   </tr>
                 ))}
@@ -157,7 +157,7 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
         </>
       ) : <p className="text-sm text-slate-600">No remote sensor reports yet. Connect the updated ESP32 to Wi-Fi to begin.</p>}
       <p className="mt-3 text-xs text-slate-500">
-        Diagnostics never create electricity pulse events. History is temporary and resets with the Render service.
+        Diagnostics never create electricity pulse events. During a pulse backlog, firmware may send snapshots every 30 seconds to prioritize consumption uploads. Each snapshot still covers a five-second sampling window. History is temporary and resets with the Render service.
       </p>
     </section>
   );

@@ -1,6 +1,10 @@
 import "../libs/env";
 import { createServer } from "node:http";
 import next from "next";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { createDeviceFirmwareHandler } from "./routes/deviceFirmware";
+import { createFirmwareReleaseService } from "./services/firmwareReleaseService";
 import { initializeSocket, getIO } from "./socketServer";
 import logger from "../libs/logger";
 import { prisma } from "../libs/prisma";
@@ -49,6 +53,7 @@ async function main() {
   logger.info("Database connected");
   logger.info("Customer authentication ready");
 
+  const deviceFirmware = createDeviceFirmwareHandler(prisma, createFirmwareReleaseService(resolve(process.env.FIRMWARE_DIRECTORY || "firmware"), readFileSync(resolve("server/ota-public.pem"),"utf8")));
   const measurementSessions = createMeasurementSessionsHandler(prisma);
   const deviceReset = createDeviceResetHandler(
     createPrismaDeviceResetStore(prisma),
@@ -152,6 +157,11 @@ async function main() {
         return;
       }
 
+      const firmwareImage = /^\/api\/v1\/device\/firmware\/image\/([A-Za-z0-9_-]+)\/([a-f0-9]{64})\.bin$/.exec(pathname);
+      if (firmwareImage) { await deviceFirmware(req,res,firmwareImage[1],firmwareImage[2]); return; }
+      if (pathname === "/api/v1/device/firmware") { await deviceFirmware(req,res,new URL(req.url!,"http://localhost").searchParams.get("deviceId") || ""); return; }
+      const firmwareAdmin = /^\/api\/v1\/devices\/([A-Za-z0-9_-]+)\/firmware$/.exec(pathname);
+      if (firmwareAdmin) { await deviceFirmware(req,res,firmwareAdmin[1],undefined,true); return; }
       if (pathname === "/api/v1/device/boot") { await deviceBoot(req,res); return; }
       const sessionsMatch = /^\/api\/v1\/(customer\/)?devices\/([A-Za-z0-9_-]+)\/measurement-sessions$/.exec(pathname);
       if (sessionsMatch) { await measurementSessions(req,res,sessionsMatch[2],!!sessionsMatch[1]); return; }

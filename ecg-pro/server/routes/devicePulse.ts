@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { prisma } from "../../libs/prisma";
 import { bearerToken } from "../services/deviceAuthService";
 import { createPrismaPulseStore } from "../services/prismaPulseStore";
-import { processPulse, processPulseBatch, pulseBatchSchema, pulseBroadcast, pulseSchema } from "../services/pulseService";
+import { processPulse, processPulseBatch, compactPulseSchema, expandCompactBatch, pulseBatchSchema, pulseBroadcast, pulseSchema } from "../services/pulseService";
 import { getIO } from "../socketServer";
 import { HttpError, json, readJson } from "../utils/http";
 
@@ -11,9 +11,11 @@ const store = createPrismaPulseStore(prisma);
 export async function devicePulse(req: IncomingMessage, res: ServerResponse) {
   const token = bearerToken(req.headers.authorization);
   const body = await readJson(req);
-  if (body && typeof body === "object" && "events" in body) {
-    const batch = pulseBatchSchema.safeParse(body);
-    if (!batch.success) throw new HttpError(400, "Expected deviceId and 1–50 ordered, contiguous pulse events");
+  if (body && typeof body === "object" && ("events" in body || "timestamps" in body)) {
+    const compact = "timestamps" in body ? compactPulseSchema.safeParse(body) : null;
+    if(compact && !compact.success)throw new HttpError(400,"Invalid compact pulse batch");
+    const batch = pulseBatchSchema.safeParse(compact?.success ? expandCompactBatch(compact.data) : body);
+    if (!batch.success) throw new HttpError(400, "Expected deviceId and 1â€“50 ordered, contiguous pulse events");
     const result = await processPulseBatch(store, batch.data, token);
     if (result.inserted) {
       const event = { deviceId: result.deviceId, pulseCount: result.state.totalPulses,

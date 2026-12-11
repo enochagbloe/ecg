@@ -39,6 +39,16 @@ export const opticalDiagnosticSchema = z.object({
     z.number().int().min(0).max(4095),
     z.number().int().min(0).max(4095),
   ])).max(50).refine(bins => bins.every((b,i) => b[0]%100===0 && b[1]<=b[2] && (i===0 || b[0]>bins[i-1][0])), "Invalid optical time buckets").optional(),
+  delivery: z.object({
+    head:z.string().regex(/^[0-9]{1,16}$/),ack:z.string().regex(/^[0-9]{1,16}$/),
+    ram:z.number().int().min(0).max(512),captureDrops:z.number().int().min(0).max(4294967295),
+    storageBlocked:z.boolean(),halted:z.boolean(),
+    flashUsed:z.number().int().min(0).max(4194304),flashTotal:z.number().int().min(0).max(4194304),
+    maxAppendUs:z.number().int().min(0).max(4294967295),maxCleanupUs:z.number().int().min(0).max(4294967295),
+    lastReadMs:z.number().int().min(0).max(4294967295),lastHttpMs:z.number().int().min(0).max(4294967295),
+    uptimeMs:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    firmwareBuild:z.number().int().positive().max(4294967295),otaState:z.string().max(32).regex(/^[a-z-]+$/),
+  }).strict().optional(),
   armed: z.boolean(),
 }).strict();
 

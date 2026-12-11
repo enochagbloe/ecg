@@ -19,6 +19,17 @@ export const pulseBatchSchema = pulseSchema.pick({ deviceId: true }).extend({
   event.sequence > 0 && (i === 0 || event.sequence === events[i - 1].sequence + 1)),
 "Batch sequences must be positive and contiguous");
 
+// Negotiated compact wire format retains every immutable millisecond timestamp
+// and derives only contiguous identities, never fabricated pulse totals.
+export const compactPulseSchema=pulseSchema.pick({deviceId:true}).extend({
+  firstSequence:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  timestamps:z.array(z.number().int().min(946684800000).max(4102444799999)).min(1).max(MAX_PULSE_BATCH),
+}).strict().refine(v=>v.firstSequence<=Number.MAX_SAFE_INTEGER-(v.timestamps.length-1),"Sequence range overflow");
+export function expandCompactBatch(input:unknown) {
+  const v=compactPulseSchema.parse(input);
+  return {deviceId:v.deviceId,events:v.timestamps.map((timestamp,i)=>({sequence:v.firstSequence+i,timestamp:new Date(timestamp).toISOString()}))};
+}
+
 export interface PulseTransaction {
   lockDevice(hardwareId: string): Promise<Device | null>;
   getState(deviceId: string): Promise<StoredState | null>;
@@ -47,6 +58,8 @@ export function processPulse(store: PulseStore, input: PulseInput, token: string
       return {
         ok: true as const,
         heartbeat: true as const,
+        diagnosticsVersion: 2,
+        compactBatch: true,
         deviceId: device.hardwareId,
         meterConstant: device.meterConstant,
         maxBatchSize: MAX_PULSE_BATCH,

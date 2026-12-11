@@ -47,6 +47,7 @@ export const opticalDiagnosticSchema = z.object({
     maxAppendUs:z.number().int().min(0).max(4294967295),maxCleanupUs:z.number().int().min(0).max(4294967295),
     lastReadMs:z.number().int().min(0).max(4294967295),lastHttpMs:z.number().int().min(0).max(4294967295),
     uptimeMs:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    otaProgress:z.number().int().min(0).max(100).optional(),otaTarget:z.number().int().min(0).max(4294967295).optional(),
     firmwareBuild:z.number().int().positive().max(4294967295),otaState:z.string().max(32).regex(/^[a-z-]+$/),
   }).strict().optional(),
   armed: z.boolean(),

@@ -157,7 +157,7 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
         </>
       ) : <p className="text-sm text-slate-600">No remote sensor reports yet. Connect the updated ESP32 to Wi-Fi to begin.</p>}
       <p className="mt-3 text-xs text-slate-500">
-        Diagnostics never create electricity pulse events. During a pulse backlog, firmware may send snapshots every 30 seconds to prioritize consumption uploads. Each snapshot still covers a five-second sampling window. History is temporary and resets with the Render service.
+        Diagnostics never create electricity pulse events. During a pulse backlog, firmware may send snapshots every 60 seconds to prioritize consumption uploads. Each snapshot still covers a five-second sampling window. History is temporary and resets with the Render service.
       </p>
     </section>
   );

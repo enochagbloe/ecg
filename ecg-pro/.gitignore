@@ -41,3 +41,10 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.example
+
+# Private provisioned OTA images and transient release tests
+firmware/
+.test-firmware/
+
+# Public OTA verification material is intentionally versioned
+!server/ota-public.pem

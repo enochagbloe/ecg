@@ -45,6 +45,7 @@ export async function receiveOpticalDiagnostic(req: IncomingMessage, res: Server
       saturatedSamples: entry.saturatedSamples,
       queueDrops: entry.queueDrops,
       armed: entry.armed,
+      delivery: entry.delivery,
     }, "TEPT4400 optical diagnostic received");
     const io = getIO();
     io.to("dashboard").emit("opticalDiagnostic", entry);

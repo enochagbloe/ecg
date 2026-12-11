@@ -64,7 +64,7 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
         <div>
           <h2 className="text-lg font-semibold">Optical sensor diagnostics</h2>
           <p className="text-xs text-slate-600">
-            TEPT4400 â€¢ {deviceId} â€¢ last 60 reports (server memory only)
+            TEPT4400 • {deviceId} • last 60 reports (server memory only)
           </p>
         </div>
         <span className="rounded-full bg-slate-200 px-3 py-1 text-xs">
@@ -75,9 +75,21 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
       {latest ? (
         <>
           <div className="mb-3 flex flex-wrap gap-2 text-xs">
-            <span className="rounded bg-white px-2 py-1">{latest.diagnosticOnly ? "DIAGNOSTIC ONLY â€” no pulse uploads" : "LIVE COUNTING"}</span>
+            <span className="rounded bg-white px-2 py-1">{latest.diagnosticOnly ? "DIAGNOSTIC ONLY — no pulse uploads" : "LIVE COUNTING"}</span>
             <span className="rounded bg-white px-2 py-1">Received {new Date(latest.receivedAt).toLocaleTimeString()}</span>
           </div>
+          {latest.delivery && (
+            <div role="status" aria-live="polite" className="mb-4 rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+              <h3 className="font-semibold">Firmware update and pulse delivery</h3>
+              <p>Installed build: {latest.delivery.firmwareBuild} · Update: {latest.delivery.otaState.replaceAll("-", " ")}</p>
+              {Boolean(latest.delivery.otaTarget) && <p>Target build: {latest.delivery.otaTarget} · Download: {latest.delivery.otaProgress ?? 0}%</p>}
+              {latest.delivery.otaState === "downloading" && <progress aria-label="Firmware download" max={100} value={latest.delivery.otaProgress ?? 0} className="mt-2 w-full" />}
+              <p>Pending saved pulses: {(BigInt(latest.delivery.head) - BigInt(latest.delivery.ack)).toString()} · Buffered: {latest.delivery.ram} · Dropped this boot: {latest.delivery.captureDrops}</p>
+              <p>Storage: {Math.ceil(latest.delivery.flashUsed / 1024)} / {Math.floor(latest.delivery.flashTotal / 1024)} KB · {latest.delivery.halted ? "Sync halted" : latest.delivery.storageBlocked ? "Storage blocked" : "Storage ready"}</p>
+              {latest.delivery.otaState === "ready-waiting-quiet" && <p className="mt-2">Download verified. Counting continues. Restart waits for 60 seconds without pulses and all pending uploads to finish.</p>}
+              <p className="mt-2 text-xs">A firmware restart interrupts optical sampling. A stale report does not confirm update completion; wait for a fresh report with the target build.</p>
+            </div>
+          )}
           {stale && <p role="status" className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm">No fresh sensor report for {Math.floor((clock-Date.parse(latest.receivedAt))/1000)} seconds. These are saved readings, not current light levels.</p>}
           <p className="mb-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm" role="status">{diagnosticExplanation(latest)}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -118,13 +130,13 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
           ) : (
             <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                ["Last waveform", latest.widthSamples ? latest.lastWidthUs : "â€”"],
-                ["Average waveform", latest.widthSamples ? latest.averageWidthUs : "â€”"],
-                ["Shortest / longest", latest.widthSamples ? `${latest.minWidthUs}â€“${latest.maxWidthUs}` : "â€”"],
-                ["Longest rejected short", latest.shortRejected ? latest.maxShortWidthUs : "â€”"],
+                ["Last waveform", latest.widthSamples ? latest.lastWidthUs : "—"],
+                ["Average waveform", latest.widthSamples ? latest.averageWidthUs : "—"],
+                ["Shortest / longest", latest.widthSamples ? `${latest.minWidthUs}–${latest.maxWidthUs}` : "—"],
+                ["Longest rejected short", latest.shortRejected ? latest.maxShortWidthUs : "—"],
               ].map(([name, value]) => (
                 <div key={name} className="rounded-lg border border-slate-200 bg-white p-3">
-                  <p className="text-xs text-slate-500">{name} (Âµs)</p>
+                  <p className="text-xs text-slate-500">{name} (µs)</p>
                   <p className="mt-1 text-xl font-semibold">{value}</p>
                 </div>
               ))}
@@ -134,20 +146,20 @@ export default function OpticalDiagnostics({ deviceId }: { deviceId: string }) {
           <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
             <table className="min-w-full text-left text-xs">
               <thead className="bg-slate-100">
-                <tr>{["Received", "ADC range", "Baseline", "ON / OFF", "Peak delta", "Candidates", "Detected", "Short", "Width Âµs", "Long"].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
+                <tr>{["Received", "ADC range", "Baseline", "ON / OFF", "Peak delta", "Candidates", "Detected", "Short", "Width µs", "Long"].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {window.map((row) => (
                   <tr key={row.receivedAt} className="border-t border-slate-100">
                     <td className="px-3 py-2 whitespace-nowrap">{new Date(row.receivedAt).toLocaleTimeString()}</td>
-                    <td className="px-3 py-2">{row.minimum}â€“{row.maximum}</td>
+                    <td className="px-3 py-2">{row.minimum}–{row.maximum}</td>
                     <td className="px-3 py-2">{row.baseline}</td>
                     <td className="px-3 py-2">{row.baseline+row.onDelta} / {row.baseline+row.offDelta}</td>
                     <td className="px-3 py-2">{row.peakDelta}</td>
                     <td className="px-3 py-2">{row.candidates}</td>
                     <td className="px-3 py-2 font-semibold">{row.detected}</td>
                     <td className="px-3 py-2">{row.shortRejected}</td>
-                    <td className="px-3 py-2">{row.widthSamples === undefined ? "â€”" : row.widthSamples ? `${row.minWidthUs}â€“${row.maxWidthUs}` : "none"}</td>
+                    <td className="px-3 py-2">{row.widthSamples === undefined ? "—" : row.widthSamples ? `${row.minWidthUs}–${row.maxWidthUs}` : "none"}</td>
                     <td className="px-3 py-2">{row.longRejected}</td>
                   </tr>
                 ))}

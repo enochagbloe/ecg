@@ -74,3 +74,7 @@ This upgrade changes only the existing chart UI, its navigation hook and scoped 
 - Physical touchscreen pinch and platform-specific wheel/native-fullscreen behavior still need device coverage. The expanded fallback remains available when native fullscreen is restricted. Browser CSV generation was observed; the browser download observer timed out, so saving the download still needs manual confirmation.
 
 Deployment is withheld while full repository lint remains failing. No production migration, firmware deployment or credential change is part of this upgrade.
+
+### Independent CSV date range
+
+Export CSV now opens start/end date and time inputs in the selected chart timezone. Download selected period queries the existing analytics endpoint independently, preserving the visible graph and its live/historical settings. The end is exclusive; reversed, future and over-366-day ranges are rejected. Resolution automatically uses the finest supported interval that fits the existing 1,800-bucket limit. Download displayed graph remains available as a separate shortcut. Both downloads retain the existing CSV fields, original bucket timestamps and missing-value behavior. No API, database or calculation changes are required.

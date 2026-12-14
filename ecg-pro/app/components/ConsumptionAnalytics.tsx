@@ -4,8 +4,9 @@ import { useRef, useState } from "react";
 import { ConsumptionChart } from "./ConsumptionChart";
 import { DashboardIcon } from "./DashboardIcon";
 import { periods, steps, useConsumptionAnalytics, type Resolution } from "./useConsumptionAnalytics";
-import { chartCsv, panWindow, sameWindow, type ChartMetric } from "./chartNavigation";
+import { panWindow, sameWindow, type ChartMetric } from "./chartNavigation";
 import { zonedInputToUtc } from "../../server/services/analyticsPolicy";
+import { ChartExport } from "./ChartExport";
 import { useExpandedChart } from "./useExpandedChart";
 
 const number = (n: number | null | undefined, digits = 3) => n == null ? "—" : n.toLocaleString(undefined, { maximumFractionDigits: digits });
@@ -22,7 +23,6 @@ export default function ConsumptionAnalytics({ deviceId }: { deviceId: string })
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jump, setJump] = useState("");
   const [jumpError, setJumpError] = useState("");
-  const [exportNote, setExportNote] = useState("");
   const window = view.window;
   const exportReady = !!data && !loading && sameWindow(window, view.loadedWindow);
   const summary = data?.summary;
@@ -46,15 +46,7 @@ export default function ConsumptionAnalytics({ deviceId }: { deviceId: string })
       setJumpError(""); setJumpOpen(false);
     } catch (error) { setJumpError(error instanceof Error ? error.message : "Choose a valid date and time."); }
   };
-  const exportCsv = () => {
-    if (!data || !exportReady) return;
-    const url = URL.createObjectURL(new Blob(["\uFEFF", chartCsv(data, metric)], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    const stamp = new Date(view.loadedWindow!.start).toISOString().replaceAll(":", "-");
-    link.href = url; link.download = `GridLoRa-${deviceId.replace(/[^a-z0-9_-]/gi, "_")}-${metric}-${data.resolution}-${stamp}.csv`;
-    document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
-    setExportNote(`CSV prepared: ${data.buckets.length.toLocaleString()} returned buckets at ${data.resolution} resolution.`);
-  };
+
 
   return <section className="consumption-overview" aria-labelledby="overview-title">
     <div className="page-heading">
@@ -76,7 +68,7 @@ export default function ConsumptionAnalytics({ deviceId }: { deviceId: string })
       <div className="chart-explorer-toolbar" role="group" aria-label="Graph actions">
         <span className="chart-toolbar-hint">Explore directly on the graph</span>
         <div className="chart-tool-group">
-          <button className="chart-tool" type="button" onClick={exportCsv} disabled={!exportReady}><DashboardIcon name="download" />Export CSV</button>
+          <ChartExport deviceId={deviceId} timezone={timezone} metric={metric} window={window} data={data} ready={exportReady} />
           <button className="chart-tool expand-graph" type="button" onClick={() => { void toggleExpanded(); }}><DashboardIcon name="expand" />{expanded ? "Exit Fullscreen" : "Expand Graph"}</button>
         </div>
       </div>
@@ -108,7 +100,6 @@ export default function ConsumptionAnalytics({ deviceId }: { deviceId: string })
       {data && data.resolution !== resolution && !view.automatic && <p className="resolution-notice" role="status">Showing {data.resolution} for this range. Zoom in to request finer readings.</p>}
       {error && !loading && <div className="chart-request-error" role="alert"><span>{error}</span><button type="button" className="chart-tool" onClick={view.refresh}>Try again</button></div>}
       <ConsumptionChart data={data} metric={metric} timezone={timezone} loading={loading} window={window} onNavigate={view.navigate} onReset={view.resetZoom} onShowEnergy={() => setMetric("energyKWh")} />
-      {exportNote && <p role="status" className="chart-export-note">{exportNote}</p>}
       <div className="chart-bottom-strip">
         <div><span>Range average</span><strong>{number(summary?.averageKw)} <small>kW</small></strong></div>
         <div><span>Peak bucket average</span><strong>{number(summary?.peakBucketKw)} <small>kW</small></strong></div>

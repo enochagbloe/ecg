@@ -1,0 +1,239 @@
+{
+  "category": [
+    "Which best describes your electricity usage?",
+    [
+      "Residential / Home",
+      "Small business / Shop",
+      "Medium or large business / Office",
+      "Industrial facility / Factory",
+      "Institution / Organization",
+      "Other"
+    ]
+  ],
+  "Residential": [
+    [
+      "What is your biggest electricity-related challenge?",
+      [
+        "My prepaid credit runs out unexpectedly.",
+        "My electricity bills are too high.",
+        "I cannot tell which appliances consume the most electricity.",
+        "I have difficulty tracking daily electricity consumption.",
+        "I don't experience any major challenges.",
+        "Other."
+      ]
+    ],
+    [
+      "How useful would an app that shows your electricity consumption in real time be?",
+      [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    [
+      "Which feature would you find most valuable?",
+      [
+        "Real-time electricity monitoring.",
+        "Electricity consumption history.",
+        "Notifications about unusual consumption.",
+        "Estimated electricity spending.",
+        "Insights into household electricity usage.",
+        "Other."
+      ]
+    ],
+    [
+      "Would you consider installing a small external monitoring sensor on a compatible electricity meter, where permitted?",
+      [
+        "Definitely.",
+        "Probably.",
+        "Maybe, depending on the cost.",
+        "I have concerns.",
+        "No."
+      ]
+    ],
+    [
+      "How much would you consider paying monthly for electricity monitoring?",
+      [
+        "Free only.",
+        "GHS 5–15.",
+        "GHS 16–30.",
+        "GHS 31–60.",
+        "More than GHS 60.",
+        "Not sure."
+      ]
+    ]
+  ],
+  "Commercial": [
+    [
+      "What is your biggest challenge when managing electricity consumption in your business?",
+      [
+        "High operating electricity costs.",
+        "Difficulty tracking daily consumption.",
+        "Unnecessary electricity use outside operating hours.",
+        "Difficulty understanding unexpected increases.",
+        "Managing electricity across multiple locations.",
+        "Other."
+      ]
+    ],
+    [
+      "How valuable would real-time electricity monitoring be to your business?",
+      [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    [
+      "Which feature would provide the greatest value?",
+      [
+        "Real-time consumption dashboard.",
+        "Daily, weekly, and monthly reports.",
+        "Unusual consumption alerts.",
+        "Monitoring electricity outside working hours.",
+        "Multiple-location monitoring.",
+        "Other."
+      ]
+    ],
+    [
+      "Would your business consider using GridLoRa to monitor electricity consumption?",
+      [
+        "Yes, definitely.",
+        "Yes, if the price is reasonable.",
+        "We would need a demonstration first.",
+        "Maybe.",
+        "No."
+      ]
+    ],
+    [
+      "What monthly subscription price would your business consider reasonable?",
+      [
+        "Free only.",
+        "GHS 20–50.",
+        "GHS 51–100.",
+        "GHS 101–200.",
+        "More than GHS 200.",
+        "Depends on the features and number of meters."
+      ]
+    ]
+  ],
+  "Industrial / Institutional": [
+    [
+      "What is your biggest challenge with electricity management?",
+      [
+        "High electricity operating costs.",
+        "Difficulty monitoring consumption across departments.",
+        "Unexpected spikes in electricity demand.",
+        "Identifying unnecessary energy consumption.",
+        "Monitoring multiple electricity meters.",
+        "Other."
+      ]
+    ],
+    [
+      "How valuable would a centralized, real-time electricity monitoring system be to your organization?",
+      [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    [
+      "Which capability would be most valuable?",
+      [
+        "Real-time electricity monitoring.",
+        "Historical consumption analysis.",
+        "Unusual consumption alerts.",
+        "Monitoring multiple meters and facilities.",
+        "Energy reporting for management decisions.",
+        "Other."
+      ]
+    ],
+    [
+      "Would your organization consider participating in a GridLoRa pilot, subject to technical compatibility and appropriate installation permissions?",
+      [
+        "Yes, we would be interested.",
+        "Possibly, after a technical demonstration.",
+        "We would need management approval.",
+        "Not currently.",
+        "No."
+      ]
+    ],
+    [
+      "What monthly subscription budget would your organization consider for electricity monitoring?",
+      [
+        "Less than GHS 100.",
+        "GHS 100–250.",
+        "GHS 251–500.",
+        "GHS 501–1,000.",
+        "More than GHS 1,000.",
+        "Depends on the number of meters and capabilities."
+      ]
+    ]
+  ],
+  "General": [
+    [
+      "What makes electricity use hard to manage?",
+      [
+        "Cost",
+        "Tracking usage",
+        "Unexpected spikes",
+        "Multiple meters",
+        "No major challenge",
+        "Other"
+      ]
+    ],
+    [
+      "How useful would live electricity readings be?",
+      [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    [
+      "Which potential feature would help most?",
+      [
+        "Live readings",
+        "History",
+        "Alerts",
+        "Spending estimates",
+        "Reports",
+        "Other"
+      ]
+    ],
+    [
+      "Would you consider trying GridLoRa?",
+      [
+        "Definitely",
+        "Probably",
+        "Maybe",
+        "No"
+      ]
+    ],
+    [
+      "What monthly price would you consider?",
+      [
+        "Free only",
+        "GHS 1–30",
+        "GHS 31–100",
+        "More than GHS 100",
+        "Not sure"
+      ]
+    ]
+  ],
+  "segments": [
+    "Residential",
+    "Commercial",
+    "Commercial",
+    "Industrial / Institutional",
+    "Industrial / Institutional",
+    "General"
+  ]
+}

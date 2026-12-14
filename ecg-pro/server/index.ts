@@ -35,6 +35,7 @@ import { createPrismaDeviceResetStore } from "./services/deviceResetService";
 import { getCustomerSessionDurationMs } from "./services/customerAuthService";
 import { authorizeViewer } from "./services/viewerAuthService";
 import { dashboardLogin, dashboardLogout } from "./routes/dashboardLogin";
+import { survey } from "./routes/survey";
 import { HttpError, json } from "./utils/http";
 
 async function main() {
@@ -68,6 +69,10 @@ async function main() {
     try {
       const pathname = new URL(req.url || "/", "http://localhost").pathname;
 
+      if (pathname === "/api/v1/market-survey" || pathname === "/admin/market-insights") {
+        await survey(req, res, prisma, pathname === "/admin/market-insights");
+        return;
+      }
       if (pathname === "/api/v1/health") {
         await health(req, res);
         return;

@@ -133,3 +133,20 @@ model MeasurementSession {
  lifetimePulsesAtStart BigInt
  @@index([deviceId, startedAt])
 }
+
+model MarketSurveyResponse {
+  id String @id @default(cuid())
+  email String
+  customerCategory String
+  customerSegment String
+  challenge String
+  usefulnessRating Int
+  preferredFeature String
+  adoptionInterest String
+  pricingPreference String
+  privacyAcknowledged Boolean
+  createdAt DateTime @default(now())
+
+  @@index([customerSegment])
+  @@index([createdAt])
+}

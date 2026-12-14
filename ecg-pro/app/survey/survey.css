@@ -1,0 +1,92 @@
+.research {
+  background: var(--ice);
+  padding: clamp(36px, 7vw, 100px) 18px;
+  color: var(--ink);
+}
+.research > div {
+  max-width: 720px;
+  margin: auto;
+}
+.research h2 {
+  font-size: clamp(26px, 4vw, 46px);
+  margin: 24px 0;
+  outline: none;
+}
+.research progress {
+  width: 100%;
+  accent-color: var(--blue);
+  height: 9px;
+}
+.research label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 8px 0;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+.research label:has(:checked) {
+  border-color: var(--blue);
+  background: #e4edff;
+}
+.research input {
+  accent-color: var(--blue);
+  font: inherit;
+}
+.research input[type="email"] {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+}
+.research button {
+  font: inherit;
+  font-weight: 700;
+  background: var(--blue);
+  color: white;
+  border: 0;
+  border-radius: 7px;
+  padding: 14px 18px;
+  margin-top: 15px;
+}
+.research button[type="button"] {
+  background: var(--ink);
+}
+.research button:disabled {
+  opacity: 0.5;
+}
+.research a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.research .rating {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.rating label {
+  flex-direction: column;
+  padding: 12px 0;
+}
+.rating small {
+  grid-column: 1/-1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .question {
+    animation: enterSurvey 0.23s ease-out;
+  }
+}
+@keyframes enterSurvey {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+.research {--ink:#071020;--blue:#225aea;--ice:#f3f7ff;--line:#d9e1ee;min-height:100vh}
+.research h2 {font-weight:650;line-height:1.15;letter-spacing:-.035em}
+.research p {margin:16px 0}
+.research .section-kicker {color:var(--blue);font-size:12px;letter-spacing:.12em}
+.research button,.research label {cursor:pointer}

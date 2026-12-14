@@ -1,0 +1,9 @@
+# GridLoRa survey release checklist
+
+1. Confirm dashboard credentials are restricted to research administrators. Existing dashboard viewers have access to emails and CSV files. Confirm the research retention period and private @codewithenoch deletion channel with the owner before collecting data. Arrange daily removal of expired records and exports and process verified deletion requests.
+2. The website links to the hosted form. Both form and API use ecg-pro/libs/questions.json. Preserve historical choice labels and order because reporting uses the first adoption choice for strong interest and the first two for openness. Neither measures sales.
+3. Stage on a separate Neon branch. From ecg-pro review pending migrations with pnpm exec prisma migrate status. Follow the existing migration approval process before pnpm db:deploy. Regenerate the client with pnpm exec prisma generate. The new migration adds MarketSurveyResponse and two indexes only.
+4. The API hosts /survey and /privacy. SURVEY_ORIGIN defaults to https://ecg-pro.onrender.com. Override for staging. Preserve Origin and Sec-Fetch-Site headers. Disable request body logging. Check proxy behavior before launch because the process limits each socket peer to 20 submissions per 10 minutes and a shared proxy can group visitors together.
+5. Build and stage the API first, then the website. Submit synthetic responses from /survey. Expect POST /api/v1/market-survey to return 201 with only an acknowledgment. Verify persistence after reload, counts, pricing groups, email filters and CSV at /admin/market-insights after signing in at /login on the API host. Confirm an anonymous browser gets 401. Review before any production rollout.
+6. To pause intake set SURVEY_ORIGIN to an empty string and restart the API. Preserve collected data under the approved retention policy.
+

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ConsumptionChart } from "./ConsumptionChart";
 import { DashboardIcon } from "./DashboardIcon";
 import { periods, steps, useConsumptionAnalytics, type Resolution } from "./useConsumptionAnalytics";
-import { panWindow, sameWindow, type ChartMetric } from "./chartNavigation";
+import { panWindow, type ChartMetric } from "./chartNavigation";
 import { zonedInputToUtc } from "../../server/services/analyticsPolicy";
 import { ChartExport } from "./ChartExport";
 import { useExpandedChart } from "./useExpandedChart";
@@ -24,7 +24,6 @@ export default function ConsumptionAnalytics({ deviceId }: { deviceId: string })
   const [jump, setJump] = useState("");
   const [jumpError, setJumpError] = useState("");
   const window = view.window;
-  const exportReady = !!data && !loading && sameWindow(window, view.loadedWindow);
   const summary = data?.summary;
   const energy = metric === "energyKWh";
   const time = (date: string, full = false) => new Intl.DateTimeFormat(undefined, {
@@ -68,7 +67,7 @@ export default function ConsumptionAnalytics({ deviceId }: { deviceId: string })
       <div className="chart-explorer-toolbar" role="group" aria-label="Graph actions">
         <span className="chart-toolbar-hint">Explore directly on the graph</span>
         <div className="chart-tool-group">
-          <ChartExport deviceId={deviceId} timezone={timezone} metric={metric} window={window} data={data} ready={exportReady} />
+          <ChartExport deviceId={deviceId} timezone={timezone} metric={metric} window={window} />
           <button className="chart-tool expand-graph" type="button" onClick={() => { void toggleExpanded(); }}><DashboardIcon name="expand" />{expanded ? "Exit Fullscreen" : "Expand Graph"}</button>
         </div>
       </div>

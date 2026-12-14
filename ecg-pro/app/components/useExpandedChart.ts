@@ -46,11 +46,12 @@ export function useExpandedChart(panel: RefObject<HTMLElement | null>) {
       branch = branch.parentElement;
       if (branch === document.body) break;
     }
-    const focusable = () => Array.from(element.querySelectorAll<HTMLElement>(
+    const focusable = () => Array.from((element.querySelector("dialog[open]") ?? element).querySelectorAll<HTMLElement>(
       'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex="0"]',
     )).filter(node => node.getClientRects().length > 0);
     focusable()[0]?.focus();
     const keydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && element.querySelector("dialog[open]")) return;
       if (event.key === "Escape") { event.preventDefault(); close(); }
       if (event.key === "Tab") {
         const targets = focusable();

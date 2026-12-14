@@ -7,6 +7,8 @@ const paths = {
   chart: "M4 4v16h17M8 15V9m5 6V5m5 10v-7",
   settings: "M4 7h16M4 17h16M8 4v6m8 4v6",
   signal: "M3 12h4l3-7 4 14 3-7h4",
+  expand: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
+  download: "M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5",
 } as const;
 
 export function DashboardIcon({ name }: { name: keyof typeof paths }) {

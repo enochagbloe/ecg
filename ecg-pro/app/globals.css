@@ -367,3 +367,81 @@ body {
   .analytics-error { background: #3b1e2c; border-color: #874157; color: #ffb6c8; }
   .settings-card p.analytics-error { color: #ffb6c8; }
 }
+
+/* Scoped chart exploration controls; the surrounding dashboard is unchanged. */
+.chart-explorer { isolation: isolate; }
+.chart-explorer-toolbar, .chart-time-navigation { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 24px; border-top: 1px solid var(--border); }
+.chart-tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chart-tool { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 8px 11px; border: 1px solid var(--border); border-radius: 7px; color: var(--text); background: var(--panel); font-size: 12px !important; font-weight: 500; white-space: nowrap; }
+.chart-tool .dashboard-icon { width: 16px; height: 16px; }
+.chart-tool:hover:not(:disabled), .chart-tool[aria-pressed=true] { background: var(--tint); border-color: var(--chart-color); }
+.chart-tool:disabled { opacity: .45; cursor: not-allowed; }
+.chart-tool.expand-graph { background: var(--tint); border-color: var(--chart-color); }
+.chart-explorer .chart-controls { padding-top: 14px; }
+.chart-explorer .range-segment button, .chart-explorer .metric-segment button { min-height: 38px; font-size: 12px; }
+.chart-explorer .chart-context { font-size: 12px; line-height: 1.6; padding-bottom: 8px; }
+.chart-window-label { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1.7; }
+.chart-jump { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; padding: 16px 24px; background: var(--canvas); border-top: 1px solid var(--border); }
+.chart-jump label { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 12px; }
+.chart-jump input { max-width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; min-height: 40px; padding: 8px; }
+.chart-inline-note { color: var(--muted); font-size: 11px; padding-bottom: 9px; }
+.chart-jump p { width: 100%; color: var(--text); font-size: 12px; }
+.chart-history-banner, .chart-request-error { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: 8px 24px; padding: 10px 12px; border: 1px solid var(--border); background: var(--canvas); border-radius: 8px; font-size: 12px; color: var(--muted); }
+.chart-request-error { border-style: dashed; color: var(--text); }
+.chart-export-note { margin: 10px 24px; color: var(--muted); font-size: 12px; }
+.consumption-chart.chart-explorer-plot { height: clamp(420px,50vh,680px); padding: 0 8px; position: relative; min-width: 0; }
+.chart-explorer-plot.is-loading { opacity: .6; }
+.chart-axis-title { position: absolute; top: 7px; left: 24px; color: var(--muted); font-size: 11px; pointer-events: none; }
+.chart-empty-overlay { position: absolute; inset: 45px 22px 50px 75px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+.chart-empty-overlay h3 { background: var(--panel); padding: 8px 12px; font-size: 16px; font-weight: 600; }
+.chart-empty-overlay p { max-width: 380px; color: var(--muted); background: var(--panel); padding: 4px 12px; font-size: 12px; line-height: 1.8; }
+.chart-empty-overlay button { pointer-events: auto; }
+.chart-gesture-surface { touch-action: pan-y; cursor: crosshair; }
+.chart-gesture-surface:active { cursor: grabbing; }
+.chart-toolbar-hint { font-size: 12px; color: var(--muted); }
+.chart-gesture-guide { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 0 24px 12px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.chart-explorer .consumption-tooltip { width: 310px; max-width: calc(100vw - 40px); padding: 18px; }
+.chart-explorer .tooltip-date { font-size: 12px; line-height: 1.7; }
+.chart-explorer .tooltip-date span { display: block; font-size: 11px; }
+.chart-explorer .consumption-tooltip dl div { font-size: 12px; }
+.chart-explorer .consumption-tooltip footer { font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+.chart-explorer .consumption-tooltip footer span { font-size: 10px; }
+.reading-availability { display: block; font-size: 11px; margin-top: 5px; color: var(--muted); }
+.reading-availability.unavailable { font-weight: 600; }
+.pinned-reading { border: 1px solid var(--chart-color); border-radius: 10px; padding: 16px; margin: 0 24px 16px; background: var(--canvas); }
+.pinned-reading-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+.chart-explorer .consumption-tooltip.is-pinned { width: 100%; max-width: none; background: transparent; padding: 0; border: 0; box-shadow: none; }
+.consumption-tooltip.is-pinned dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px 24px; }
+.consumption-tooltip.is-pinned dl div { gap: 10px; flex-wrap: wrap; }
+.chart-explorer.chart-expanded { position: fixed; inset: 0; z-index: 10000; width: 100%; height: 100dvh; max-width: none; border: 0; border-radius: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; overscroll-behavior: contain; }
+.chart-expanded > * { flex-shrink: 0; }
+.chart-expanded .chart-explorer-plot { flex: 1 0 300px; min-height: 300px; height: auto; }
+.chart-expanded .chart-panel-heading { padding-top: max(20px,env(safe-area-inset-top)); }
+.chart-expanded .chart-panel-heading { padding-bottom: 12px; }
+.chart-expanded .chart-explorer-toolbar, .chart-expanded .chart-time-navigation { padding-top: 8px; padding-bottom: 8px; }
+.chart-expanded .chart-controls { padding-top: 8px; padding-bottom: 8px; }
+.chart-expanded .chart-history-banner { margin-top: 0; padding-top: 5px; padding-bottom: 5px; }
+.chart-expanded .chart-bottom-strip { margin-top: auto; padding-bottom: max(18px,env(safe-area-inset-bottom)); }
+.chart-explorer:fullscreen { background: var(--panel); }
+@media (max-width: 700px) {
+  .chart-explorer-toolbar, .chart-time-navigation { padding: 12px 14px; gap: 10px; }
+  .chart-tool { min-height: 44px; padding: 9px 11px; }
+  .chart-explorer .chart-controls { padding-top: 12px; }
+  .chart-explorer .range-segment button, .chart-explorer .metric-segment button { min-height: 44px; }
+  .chart-explorer .range-segment { gap: 2px; }
+  .chart-explorer .range-segment button { padding-left: 9px; padding-right: 9px; }
+  .chart-explorer .chart-context { font-size: 11px; }
+  .chart-window-label { width: 100%; font-size: 11px; }
+  .chart-jump { padding: 14px; }
+  .chart-jump label { min-width: 0; width: 100%; }
+  .chart-jump input { width: 100%; }
+  .chart-jump .chart-inline-note { width: 100%; }
+  .consumption-chart.chart-explorer-plot { height: 380px; }
+  .chart-expanded .chart-explorer-plot { height: 360px; flex: 1 0 300px; }
+  .chart-history-banner, .chart-request-error { margin-left: 14px; margin-right: 14px; font-size: 11px; }
+  .chart-gesture-guide { padding: 0 14px 12px; font-size: 10px; }
+  .chart-explorer .consumption-tooltip { width: min(290px,calc(100vw - 48px)); padding: 14px; }
+  .pinned-reading { margin: 0 14px 14px; padding: 14px; }
+  .consumption-tooltip.is-pinned dl { grid-template-columns: 1fr; gap: 10px; }
+  .chart-expanded .chart-bottom-strip { margin-top: 0; }
+}

@@ -1,66 +1,92 @@
 "use client";
 
-import { useId, useState } from "react";
-import { Area, AreaChart, Bar, Brush, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { memo, useId, useMemo, useState } from "react";
+import { Area, Bar, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { AnalyticsData, AnalyticsBucket } from "../../server/services/analyticsService";
-import type { ChartMetric } from "./ConsumptionAnalytics";
-import { DashboardIcon } from "./DashboardIcon";
+import { bucketAtTime, displayedReading, type ChartMetric, type TimeWindow } from "./chartNavigation";
+import { ChartInteractions } from "./ChartInteractions";
 
 type Point = AnalyticsBucket & { timestamp: number; reading: number | null };
 const numeric = (n: number | null, digits = 3) => n == null ? "Unavailable" : n.toLocaleString(undefined, { maximumFractionDigits: digits });
 
-export function ConsumptionChart({ data, metric, timezone, loading, onShowEnergy }: {
-  data: AnalyticsData | null; metric: ChartMetric; timezone: string; loading: boolean; onShowEnergy: () => void;
+export const ConsumptionChart = memo(function ConsumptionChart({ data, metric, timezone, loading, window, onNavigate, onReset, onShowEnergy }: {
+  data: AnalyticsData | null; metric: ChartMetric; timezone: string; loading: boolean;
+  window: TimeWindow | null; onNavigate: (window: TimeWindow) => void; onReset: () => void; onShowEnergy: () => void;
 }) {
   const gradientId = useId().replace(/:/g, "");
-  const [zoom, setZoom] = useState<{ startIndex?: number; endIndex?: number }>({});
+  const [preview, setPreview] = useState<TimeWindow | null>(null);
+  const [pinned, setPinned] = useState<AnalyticsBucket | null>(null);
   const energy = metric === "energyKWh";
-  // Power describes a whole bucket, so draw both boundaries. These endpoints
-  // represent the bucket's extent, not additional measurements. Null buckets
-  // remain null at both boundaries; no load is extrapolated across a gap.
-  const points: Point[] = (data?.buckets || []).flatMap(b => {
-    const point = { ...b, timestamp: Date.parse(b.start), reading: energy && b.pulseCount === 0 ? null : b[metric] };
-    return energy ? [{ ...point, timestamp: (Date.parse(b.start) + Date.parse(b.end)) / 2 }]
-      : [point, { ...point, timestamp: Date.parse(b.end) }];
-  });
-  const observed = points.filter(p => p.reading !== null);
-  const visibleObserved = points.slice(zoom.startIndex ?? 0, zoom.endIndex === undefined ? undefined : zoom.endIndex + 1).filter(p => p.reading !== null);
-  const hasPulses = points.some(p => p.pulseCount > 0);
-  const peak = visibleObserved.length ? Math.max(...visibleObserved.map(p => p.reading!)) : null;
+  const range = preview ?? window;
+  const points = useMemo<Point[]>(() => (data?.buckets || []).flatMap(bucket => {
+    const point = { ...bucket, timestamp: Date.parse(bucket.start), reading: displayedReading(bucket, metric) };
+    // Bucket boundaries describe extent, never additional measured samples.
+    return metric === "energyKWh" ? [{ ...point, timestamp: (Date.parse(bucket.start) + Date.parse(bucket.end)) / 2 }]
+      : [point, { ...point, timestamp: Date.parse(bucket.end) }];
+  }), [data, metric]);
+  const observed = points.filter(point => point.reading !== null);
+  const hasPulses = data?.buckets.some(bucket => bucket.pulseCount > 0);
+  const peak = observed.length ? Math.max(...observed.map(point => point.reading!)) : null;
   const formatTick = (value: number) => new Intl.DateTimeFormat(undefined, { timeZone: timezone,
-    ...(data?.resolution === "days" ? { month: "short", day: "numeric" } : { hour: "2-digit", minute: "2-digit", ...(data?.resolution === "seconds" ? { second: "2-digit" } : {}) }),
+    ...(range && range.end - range.start >= 2 * 86400000 ? { month: "short", day: "numeric" }
+      : { hour: "2-digit", minute: "2-digit", ...(data?.resolution === "seconds" ? { second: "2-digit" } : {}) }),
   }).format(new Date(value));
-  if (!data && loading) return <div className="chart-loading" role="status"><div className="chart-loading-grid" /><span>Loading recorded consumption…</span></div>;
-  if (!observed.length) return <div className="chart-empty"><span className="empty-chart-icon"><DashboardIcon name="chart" /></span><h3>{hasPulses ? "Pulse energy is available" : "Your consumption story starts with a pulse"}</h3><p>{hasPulses ? "There isn’t enough reliable interval coverage to estimate this load. You can still inspect the recorded energy." : "No recorded pulses in this time range. Choose another period or check the meter connection."}</p>{hasPulses && !energy && <button className="secondary-button" type="button" onClick={onShowEnergy}>View recorded energy</button>}<span className="empty-footnote">Only actual meter readings appear here</span></div>;
+  const pin = (timestamp: number) => {
+    if (!loading) setPinned(bucketAtTime(data?.buckets || [], Math.min(timestamp, (range?.end ?? timestamp) - 1)));
+  };
 
-  return <div className="consumption-chart" aria-label={`${energy ? "Energy in kWh" : "Electrical load in kW"} over time. Use arrow keys to inspect readings. Drag the navigator handles to zoom.`}>
-    <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-      <ComposedChart data={points} margin={{ top: 30, right: 28, left: 4, bottom: 4 }} accessibilityLayer>
-        <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-color)" stopOpacity={0.28} /><stop offset="95%" stopColor="var(--chart-color)" stopOpacity={0.025} /></linearGradient></defs>
-        <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 5" />
-        <XAxis dataKey="timestamp" type="number" domain={["dataMin", "dataMax"]} scale="time" tickFormatter={formatTick} tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={55} tickMargin={14} />
-        <YAxis domain={[0, "auto"]} tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} width={58} tickFormatter={v => Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 })} label={{ value: energy ? "kWh" : "kW", position: "insideTopLeft", offset: -20, fill: "var(--muted)", fontSize: 11 }} />
-        <Tooltip isAnimationActive={false} cursor={{ stroke: "var(--chart-color)", strokeWidth: 1, strokeDasharray: "4 4" }} content={({ active, payload }) => {
-          const point = payload?.[0]?.payload as Point | undefined;
-          return active && point ? <ChartTooltip point={point} timezone={timezone} metric={metric} deviceId={data?.deviceId || ""} /> : null;
-        }} />
-        {peak !== null && <ReferenceLine y={peak} stroke="var(--chart-color)" strokeOpacity={.35} strokeDasharray="4 6" label={{ value: `${energy ? "Highest bucket" : "Peak"} ${numeric(peak)} ${energy ? "kWh" : "kW"}`, position: "insideTopRight", fill: "var(--muted)", fontSize: 10 }} />}
-        {energy ? <Bar dataKey="reading" name="Recorded energy" fill="var(--chart-color)" radius={[3, 3, 0, 0]} maxBarSize={32} isAnimationActive={false} />
-          : <Area dataKey="reading" name={metric === "peakKw" ? "Peak interval estimate" : "Average load"} type="stepAfter" stroke="var(--chart-color)" strokeWidth={2.2} fill={`url(#${gradientId})`} connectNulls={false} dot={false} activeDot={{ r: 4, fill: "var(--chart-color)", stroke: "var(--panel)", strokeWidth: 3 }} isAnimationActive={false} />}
-        <Brush dataKey="timestamp" height={36} stroke="var(--chart-grid)" fill="var(--canvas)" travellerWidth={8} tickFormatter={formatTick} startIndex={zoom.startIndex} endIndex={zoom.endIndex} onChange={range => { if (range) setZoom(range); }}>
-          <AreaChart data={points} accessibilityLayer={false}><Area type="stepAfter" dataKey="reading" fill="var(--tint)" stroke="var(--chart-color)" strokeWidth={1} connectNulls={false} isAnimationActive={false} /></AreaChart>
-        </Brush>
-      </ComposedChart>
-    </ResponsiveContainer>
-    <p className="chart-navigation-hint">Drag the navigator handles to explore a shorter period. Gaps indicate unavailable readings.</p>
-  </div>;
-}
+  return <>
+    <div className={`consumption-chart chart-explorer-plot ${loading ? "is-loading" : ""}`} aria-busy={loading}
+      aria-label={`${energy ? "Recorded energy in kWh" : metric === "peakKw" ? "Peak interval estimates in kW" : "Bucket-average load in kW"}. Arrow keys inspect readings; drag selects time; Shift-drag pans; Ctrl or Command-wheel zooms.`}>
+        <span className="chart-axis-title">{energy ? "Energy per bucket (kWh)" : "Electrical load (kW)"}</span>
+        {range ? <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        <ComposedChart data={points} margin={{ top: 32, right: 24, left: 6, bottom: 14 }} accessibilityLayer>
+          <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-color)" stopOpacity={.3} /><stop offset="95%" stopColor="var(--chart-color)" stopOpacity={.025} /></linearGradient></defs>
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 6" />
+          <XAxis dataKey="timestamp" type="number" domain={[range.start, range.end]} allowDataOverflow scale="time" tickFormatter={formatTick}
+            tick={{ fill: "var(--muted)", fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={65} tickMargin={12} />
+          <YAxis domain={[0, "auto"]} tick={{ fill: "var(--muted)", fontSize: 12 }} axisLine={false} tickLine={false} width={66}
+              tickFormatter={value => Number(value).toLocaleString(undefined, { maximumFractionDigits: 3 })} />
+          <Tooltip filterNull={false} isAnimationActive={false} cursor={{ stroke: "var(--chart-color)", strokeWidth: 1, strokeDasharray: "4 4" }}
+            content={({ active, payload }) => {
+              const point = payload?.[0]?.payload as Point | undefined;
+              return active && point && !loading ? <ReadingDetails bucket={point} metric={metric} timezone={timezone} deviceId={data?.deviceId || ""} /> : null;
+            }} />
+          {peak !== null && <ReferenceLine y={peak} stroke="var(--chart-color)" strokeOpacity={.4} strokeDasharray="4 6"
+            label={{ value: `${energy ? "Highest bucket" : "Peak"} ${numeric(peak)} ${energy ? "kWh" : "kW"}`, position: "insideTopRight", fill: "var(--muted)", fontSize: 11 }} />}
+          {energy ? <Bar dataKey="reading" name="Recorded energy" fill="var(--chart-color)" radius={[3, 3, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+            : <Area dataKey="reading" name={metric === "peakKw" ? "Peak interval estimate" : "Bucket-average load"} type="stepAfter" stroke="var(--chart-color)" strokeWidth={2.2} fill={`url(#${gradientId})`}
+              connectNulls={false} dot={false} activeDot={{ r: 4, fill: "var(--chart-color)", stroke: "var(--panel)", strokeWidth: 3 }} isAnimationActive={false} />}
+          {pinned && <ReferenceLine x={(Date.parse(pinned.start) + Date.parse(pinned.end)) / 2} stroke="var(--chart-color)" strokeDasharray="3 3" />}
+          <ChartInteractions window={range} onNavigate={onNavigate} onReset={onReset} onPreview={setPreview} onPin={pin} />
+        </ComposedChart>
+      </ResponsiveContainer> : <div className="chart-loading" role="status"><div className="chart-loading-grid" /><span>{loading ? "Loading recorded consumption…" : "Choose start and end dates to explore your readings."}</span></div>}
+      {range && !loading && !observed.length && <div className="chart-empty-overlay">
+        <h3>{hasPulses ? "Recorded energy is available" : "No readings in this window"}</h3>
+        <p>{hasPulses ? "Interval coverage is insufficient for this power estimate. Missing load is never replaced with zero." : "Move through time or choose another period. Missing readings remain gaps."}</p>
+        {hasPulses && !energy && <button className="secondary-button" type="button" onClick={onShowEnergy}>View recorded energy</button>}
+      </div>}
+    </div>
+    <div className="chart-gesture-guide"><span>Drag to zoom · Shift-drag to pan · Ctrl/⌘ + wheel to zoom · Double-click to reset</span><span>Tap or click to pin · Two-finger pinch where supported</span></div>
+    {pinned && <aside className="pinned-reading" aria-label="Pinned reading">
+      <div className="pinned-reading-heading"><strong>Pinned reading</strong><button type="button" className="chart-tool" onClick={() => setPinned(null)} aria-label="Dismiss pinned reading">Dismiss ×</button></div>
+      <ReadingDetails bucket={pinned} metric={metric} timezone={timezone} deviceId={data?.deviceId || ""} pinned />
+    </aside>}
+  </>;
+});
 
-function ChartTooltip({ point: p, timezone, metric, deviceId }: { point: Point; timezone: string; metric: ChartMetric; deviceId: string }) {
-  const date = new Intl.DateTimeFormat(undefined, { timeZone: timezone, dateStyle: "medium", timeStyle: "medium" });
-  return <div className="consumption-tooltip" role="status" aria-live="polite">
-    <div className="tooltip-date">{date.format(new Date(p.start))}</div><strong>{numeric(p.reading, metric === "energyKWh" ? 6 : 3)} <small>{metric === "energyKWh" ? "kWh" : "kW"}</small></strong>
-    <dl><div><dt>{metric === "peakKw" ? "Bucket average" : "Peak interval estimate"}</dt><dd>{numeric(metric === "peakKw" ? p.powerKw : p.peakKw)} kW</dd></div><div><dt>Recorded energy</dt><dd>{numeric(p.energyKWh, 6)} kWh</dd></div><div><dt>Pulse count</dt><dd>{p.pulseCount}</dd></div><div><dt>Shortest interval</dt><dd>{numeric(p.intervalSeconds)} s</dd></div><div><dt>Interval coverage</dt><dd>{Math.round(p.coverage * 100)}%</dd></div></dl>
-    <footer>{deviceId} · {timezone}{p.firstPulseAt && <span>First pulse {p.firstPulseAt}</span>}</footer>
+function ReadingDetails({ bucket: bucket, metric, timezone, deviceId, pinned = false }: {
+  bucket: AnalyticsBucket; metric: ChartMetric; timezone: string; deviceId: string; pinned?: boolean;
+}) {
+  const date = new Intl.DateTimeFormat(undefined, { timeZone: timezone, dateStyle: "medium", timeStyle: "long" });
+  const value = displayedReading(bucket, metric);
+  return <div className={`consumption-tooltip ${pinned ? "is-pinned" : ""}`} role={pinned ? undefined : "status"} aria-live={pinned ? undefined : "polite"}>
+    <div className="tooltip-date">{date.format(new Date(bucket.start))}<span>to {date.format(new Date(bucket.end))}</span></div>
+    <strong>{numeric(value, metric === "energyKWh" ? 6 : 3)} {value !== null && <small>{metric === "energyKWh" ? "kWh" : "kW"}</small>}</strong>
+    <span className={`reading-availability ${value === null ? "unavailable" : ""}`}>{value === null ? "Unavailable for this metric" : "Available recorded reading"}</span>
+    <dl><div><dt>Bucket-average load</dt><dd>{numeric(bucket.powerKw)} kW</dd></div><div><dt>Peak interval estimate</dt><dd>{numeric(bucket.peakKw)} kW</dd></div>
+      <div><dt>Recorded energy</dt><dd>{numeric(bucket.energyKWh, 6)} kWh</dd></div><div><dt>Pulses</dt><dd>{bucket.pulseCount}</dd></div>
+      <div><dt>Shortest interval</dt><dd>{numeric(bucket.intervalSeconds)} s</dd></div><div><dt>Interval coverage</dt><dd>{Math.round(bucket.coverage * 100)}%</dd></div></dl>
+    <footer>{deviceId} · {timezone}<span>Bucket UTC: {bucket.start} — {bucket.end}</span>{bucket.firstPulseAt && <span>First measured pulse: {bucket.firstPulseAt}</span>}<span>Power is an interval estimate or bucket average, not instantaneous load.</span></footer>
   </div>;
 }

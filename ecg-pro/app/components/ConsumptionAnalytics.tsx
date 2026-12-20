@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { ConsumptionChart } from "./ConsumptionChart";
 import { DashboardIcon } from "./DashboardIcon";
 import { periods, steps, useConsumptionAnalytics, type Resolution } from "./useConsumptionAnalytics";
@@ -13,7 +13,7 @@ const number = (n: number | null | undefined, digits = 3) => n == null ? "—" :
 const ranges = { Live: "Live", "Last 15 minutes": "15 min", "Last hour": "1 hour", "Last 24 hours": "24 hours", "Last 7 days": "7 days", "Last 30 days": "30 days", Custom: "Custom" };
 export type { ChartMetric } from "./chartNavigation";
 
-export default function ConsumptionAnalytics({ deviceId }: { deviceId: string }) {
+export default memo(function ConsumptionAnalytics({ deviceId }: { deviceId: string }) {
   const view = useConsumptionAnalytics(deviceId);
   const { data, error, loading, timezone, period, resolution } = view;
   const [metric, setMetric] = useState<ChartMetric>("powerKw");
@@ -94,11 +94,11 @@ export default function ConsumptionAnalytics({ deviceId }: { deviceId: string })
         {period === "Custom" && <><label>Start · {timezone}<input type="datetime-local" value={view.start} onChange={e => view.setStart(e.target.value)} /></label><label>End · {timezone}<input type="datetime-local" value={view.end} onChange={e => view.setEnd(e.target.value)} /></label></>}
       </div>}
       <div className="chart-context"><span className="chart-series-key"><i />{energy ? "Recorded energy" : metric === "peakKw" ? "Peak interval estimate" : "Bucket-average load"}<span className="context-divider">/</span>Resolution: {data?.resolution || resolution}{view.automatic ? " · Auto" : ""}</span>
-        <span>{timezone}<span className="context-divider">·</span>{loading ? <span role="status">Updating…</span> : view.historical ? "Historical view · live refresh paused" : data ? "Following latest readings" : "Awaiting readings"}</span></div>
+        <span className="chart-follow-status">{timezone}<span className="context-divider">·</span>{loading ? <span role="status">Loading selected period…</span> : view.historical ? "Historical view · live refresh paused" : data ? "Following latest readings" : "Awaiting readings"}</span></div>
       {view.historical && <div className="chart-history-banner"><span>Your historical window stays fixed when new pulses arrive.</span><button className="chart-tool" type="button" onClick={view.live}>Return to live</button></div>}
       {data && data.resolution !== resolution && !view.automatic && <p className="resolution-notice" role="status">Showing {data.resolution} for this range. Zoom in to request finer readings.</p>}
-      {error && !loading && <div className="chart-request-error" role="alert"><span>{error}</span><button type="button" className="chart-tool" onClick={view.refresh}>Try again</button></div>}
       <ConsumptionChart data={data} metric={metric} timezone={timezone} loading={loading} window={window} onNavigate={view.navigate} onReset={view.resetZoom} onShowEnergy={() => setMetric("energyKWh")} />
+      {error && !loading && <div className="chart-request-error" role="alert"><span>{data ? `Showing the last successful readings. ${error}` : error}</span><button type="button" className="chart-tool" onClick={view.refresh}>Try again</button></div>}
       <div className="chart-bottom-strip">
         <div><span>Range average</span><strong>{number(summary?.averageKw)} <small>kW</small></strong></div>
         <div><span>Peak bucket average</span><strong>{number(summary?.peakBucketKw)} <small>kW</small></strong></div>
@@ -118,4 +118,4 @@ export default function ConsumptionAnalytics({ deviceId }: { deviceId: string })
     </details>}
     <details className="calculation-note"><summary>About these readings</summary><p>Power estimates describe the average load between optical meter pulses. Bucket averages distribute interval energy across time boundaries. Partial coverage, invalid clocks and intervals over 15 minutes remain unestimated. Energy shows recorded pulses; missing readings do not prove zero consumption. Offline replay appears at its original measurement time.</p></details>
   </section>;
-}
+});

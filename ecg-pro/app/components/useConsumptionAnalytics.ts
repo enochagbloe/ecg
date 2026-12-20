@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import type { AnalyticsData } from "../../server/services/analyticsService";
 import { zonedInputToUtc } from "../../server/services/analyticsPolicy";
+import { createAnalyticsRefreshQueue } from "./analyticsRefreshQueue";
 import { dashboardFetch } from "./dashboardFetch";
 import { boundedWindow, chooseResolution, exploreWindow, initialNavigation, type TimeWindow } from "./chartNavigation";
 
@@ -27,6 +28,7 @@ export function useConsumptionAnalytics(deviceId: string) {
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
   const fetching = useRef(false);
+  const snapshotIdentity = useRef("");
   const historical = navigation.window !== null || period === "Custom";
   const queryIdentity = JSON.stringify([deviceId, period, resolution, automatic, start, end, timezone, navigation.window]);
   const historicalRef = useRef(historical);
@@ -34,14 +36,8 @@ export function useConsumptionAnalytics(deviceId: string) {
   useEffect(() => { historicalRef.current = historical; }, [historical]);
 
   useEffect(() => {
-    let queued: ReturnType<typeof setTimeout> | undefined;
-    const refresh = (force = false) => {
-      if (queued || fetching.current || historicalRef.current && !force) return;
-      queued = setTimeout(() => {
-        queued = undefined;
-        if (!historicalRef.current || force) setTick(t => t + 1);
-      }, 1000);
-    };
+    const queue = createAnalyticsRefreshQueue(() => setTick(t => t + 1), () => fetching.current, () => historicalRef.current);
+    const refresh = queue.refresh;
     const socket = io({ transports: ["websocket"], withCredentials: true });
     socket.on("connect", () => { setConnected(true); refresh(); });
     socket.on("disconnect", () => setConnected(false));
@@ -57,15 +53,15 @@ export function useConsumptionAnalytics(deviceId: string) {
       refresh(true); // Reconcile data without moving a historical window.
     });
     const polling = setInterval(refresh, 15000);
-    return () => { socket.disconnect(); clearInterval(polling); clearTimeout(queued); };
+    return () => { socket.disconnect(); clearInterval(polling); queue.dispose(); };
   }, [deviceId]);
 
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
       fetching.current = true;
-      setLoading(true);
-      setError("");
+      // Pulse/poll refreshes keep the settled chart interactive and fully visible.
+      setLoading(snapshotIdentity.current !== queryIdentity);
       try {
         if (period === "Custom" && !navigation.window && (!start || !end)) {
           setData(null); setLoadedWindow(null); return;
@@ -97,9 +93,15 @@ export function useConsumptionAnalytics(deviceId: string) {
             cache.current.set(key, { data: result, time: Date.now() });
           }
         }
-        if (!controller.signal.aborted) { setData(result); setLoadedWindow(window); }
+        if (!controller.signal.aborted) {
+          snapshotIdentity.current = queryIdentity;
+          setData(result); setLoadedWindow(window); setError("");
+        }
       } catch (e) {
-        if (!controller.signal.aborted) { setError(e instanceof Error ? e.message : "Unable to load analytics."); setData(null); }
+        if (!controller.signal.aborted) {
+          setError(e instanceof Error ? e.message : "Unable to load analytics.");
+          if (snapshotIdentity.current !== queryIdentity) setData(null);
+        }
       } finally {
         if (!controller.signal.aborted) { fetching.current = false; setLoading(false); setLoadedIdentity(queryIdentity); }
       }

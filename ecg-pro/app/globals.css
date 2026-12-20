@@ -381,6 +381,10 @@ body {
 .chart-explorer .range-segment button, .chart-explorer .metric-segment button { min-height: 38px; font-size: 12px; }
 .chart-explorer .chart-context { font-size: 12px; line-height: 1.6; padding-bottom: 8px; }
 .chart-window-label { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1.7; }
+.chart-follow-status { min-height: 1.6em; }
+.overview-metric p { min-height: 3em; }
+.overview-metric .metric-reading { min-height: 47px; }
+.overview-heading-actions .meter-status { min-width: 115px; }
 .chart-jump { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; padding: 16px 24px; background: var(--canvas); border-top: 1px solid var(--border); }
 .chart-jump label { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 12px; }
 .chart-jump input { max-width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; min-height: 40px; padding: 8px; }

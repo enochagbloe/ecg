@@ -467,3 +467,25 @@ body {
   .consumption-tooltip.is-pinned dl { grid-template-columns: 1fr; gap: 10px; }
   .chart-expanded .chart-bottom-strip { margin-top: 0; }
 }
+
+.health-diagnostics { color:var(--text); display:grid; gap:18px; }
+.health-diagnostics header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.health-diagnostics h2 { font-size:1.2rem; font-weight:650; }
+.health-diagnostics h3 { font-weight:650; margin-bottom:10px; }
+.health-diagnostics p,.health-note { line-height:1.6; }
+.health-diagnostics button { border:1px solid var(--border); border-radius:8px; padding:9px 14px; background:var(--tint); color:var(--text); cursor:pointer; }
+.health-diagnostics button:disabled { opacity:.55; cursor:default; }
+.health-grid,.health-categories { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.health-card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px; min-width:0; }
+.health-card dl>div { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:7px 0; border-bottom:1px solid var(--border); }
+.health-card dt { color:var(--muted); }
+.health-card dd { text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.health-warning,.health-error { border-left:4px solid #dc8b15; padding:12px; background:var(--panel); }
+.health-error { border-color:#d83e54; }
+.health-fresh { border-left:4px solid #16a47e; padding:12px; background:var(--panel); }
+.health-note { color:var(--muted); font-size:.85rem; }
+.health-table { overflow:auto; max-height:460px; }
+.health-table table { width:100%; border-collapse:collapse; font-size:.85rem; }
+.health-table th,.health-table td { padding:10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+.health-table th { color:var(--muted); }
+@media(max-width:700px) { .health-grid,.health-categories { grid-template-columns:1fr; } }

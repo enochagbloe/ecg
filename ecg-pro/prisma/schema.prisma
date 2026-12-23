@@ -19,6 +19,8 @@ model Device {
   firmwareVersion String?
   createdAt       DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  diagnosticReports DeviceDiagnostic[]
+  diagnosticRequest DiagnosticRequest?
   pulseEvents     PulseEvent[]
   meterState      MeterState?
   ownership       DeviceOwnership?
@@ -149,4 +151,29 @@ model MarketSurveyResponse {
 
   @@index([customerSegment])
   @@index([createdAt])
+}
+
+model DeviceDiagnostic {
+ id String @id
+ deviceId String
+ device Device @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+ bootId String
+ reportSeq BigInt
+ observedAt DateTime @db.Timestamptz(3)
+ receivedAt DateTime @default(now()) @db.Timestamptz(3)
+ payloadJson String
+ issuesJson String
+ hasIssues Boolean
+ backendSequence String?
+ @@index([deviceId, receivedAt])
+ @@index([deviceId, hasIssues, receivedAt])
+}
+model DiagnosticRequest {
+ deviceId String @id
+ device Device @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+ id String @unique
+ requestedAt DateTime @db.Timestamptz(3)
+ expiresAt DateTime @db.Timestamptz(3)
+ fulfilledAt DateTime? @db.Timestamptz(3)
+ reportId String?
 }

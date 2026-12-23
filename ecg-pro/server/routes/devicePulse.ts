@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createDeviceHealthService } from "../services/deviceHealthService";
 import { prisma } from "../../libs/prisma";
 import { bearerToken } from "../services/deviceAuthService";
 import { createPrismaPulseStore } from "../services/prismaPulseStore";
@@ -7,6 +8,7 @@ import { getIO } from "../socketServer";
 import { HttpError, json, readJson } from "../utils/http";
 
 const store = createPrismaPulseStore(prisma);
+const health = createDeviceHealthService(prisma);
 
 export async function devicePulse(req: IncomingMessage, res: ServerResponse) {
   const token = bearerToken(req.headers.authorization);
@@ -31,7 +33,18 @@ export async function devicePulse(req: IncomingMessage, res: ServerResponse) {
     throw new HttpError(400, "Expected only deviceId, pulse (0 or 1), a safe non-negative integer sequence, and ISO timestamp");
   }
 
+  if((parsed.data.diagnostics || parsed.data.diagnosticAgeMs!==undefined) && parsed.data.pulse!==0)throw new HttpError(400,"Diagnostics require a heartbeat");
   const result = await processPulse(store, parsed.data, token);
+  if(parsed.data.diagnostics && "heartbeat" in result) {
+    const report=await health.ingest(parsed.data.deviceId,token,parsed.data.diagnostics,
+      result.lastSequence===null?null:String(result.lastSequence),parsed.data.diagnosticAgeMs??0);
+    // Broadcast only after the database transaction commits. Broadcast failure
+    // must not turn a durably acknowledged report into a failed request.
+    try {getIO().to("dashboard").emit("deviceHealth",report.entry);
+      getIO().to(`device:${parsed.data.deviceId}`).emit("deviceHealth",report.entry);}catch{}
+    const {entry,...ack}=report;
+    return json(res,200,{...result,...ack});
+  }
   const event = pulseBroadcast(result);
 
   if (event) {

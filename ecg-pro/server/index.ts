@@ -1,3 +1,4 @@
+import { deviceHealth } from "./routes/deviceHealth";
 import "../libs/env";
 import { createServer } from "node:http";
 import next from "next";
@@ -152,6 +153,8 @@ async function main() {
         return;
       }
 
+      const healthMatch = /^\/api\/v1\/devices\/([A-Za-z0-9_-]+)\/health-diagnostics$/.exec(pathname);
+      if(healthMatch){await deviceHealth(req,res,healthMatch[1]);return;}
       const diagnosticsMatch = /^\/api\/v1\/devices\/([A-Za-z0-9_-]+)\/diagnostics$/.exec(pathname);
       if (diagnosticsMatch) {
         if (req.method !== "GET") {

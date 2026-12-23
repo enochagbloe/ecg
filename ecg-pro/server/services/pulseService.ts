@@ -1,5 +1,6 @@
 import type { Device } from "@prisma/client";
 import { z } from "zod";
+import { deviceHealthSchema } from "./deviceHealthSchema";
 import { authenticateDevice } from "./deviceAuthService";
 import { applyPulse, emptyState, serializeState, type StoredState } from "./calculationService";
 import { HttpError } from "../utils/http";
@@ -9,6 +10,8 @@ export const pulseSchema = z.object({
   pulse: z.union([z.literal(0), z.literal(1)]),
   sequence: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   timestamp: z.string().datetime({ offset: true }),
+  diagnostics: deviceHealthSchema.optional(),
+  diagnosticAgeMs:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
 }).strict();
 export type PulseInput = z.infer<typeof pulseSchema>;
 export const MAX_PULSE_BATCH = 50;
@@ -48,6 +51,7 @@ export interface PulseStore {
 }
 
 export function processPulse(store: PulseStore, input: PulseInput, token: string) {
+  if((input.diagnostics || input.diagnosticAgeMs!==undefined) && input.pulse!==0)throw new HttpError(400,"Diagnostics require a heartbeat");
   return store.transaction(async (tx) => {
     const device = authenticateDevice(await tx.lockDevice(input.deviceId), token);
     const receivedAt = new Date();
@@ -58,7 +62,7 @@ export function processPulse(store: PulseStore, input: PulseInput, token: string
       return {
         ok: true as const,
         heartbeat: true as const,
-        diagnosticsVersion: 2,
+        diagnosticsVersion: 3,
         compactBatch: true,
         deviceId: device.hardwareId,
         meterConstant: device.meterConstant,

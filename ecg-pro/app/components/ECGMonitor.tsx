@@ -9,7 +9,7 @@ import Link from "next/link";
 import { createMeterUpdates, type PulseData } from "./meterUpdates";
 import { useDisplayedReadings } from "./useDisplayedReadings";
 import DeviceSettings from "./DeviceSettings";
-import OpticalDiagnostics from "./OpticalDiagnostics";
+import DeviceHealthPanel from "./DeviceHealthPanel";
 import ConsumptionAnalytics from "./ConsumptionAnalytics";
 
 export default function ECGMonitor() {
@@ -225,7 +225,7 @@ export default function ECGMonitor() {
               {loadError || readings.error}
             </p>
           )}
-          <OpticalDiagnostics deviceId={deviceId} />
+          <DeviceHealthPanel deviceId={deviceId} />
         </div>
         <div
           id="settings-panel"
